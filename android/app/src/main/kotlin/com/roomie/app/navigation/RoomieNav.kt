@@ -44,6 +44,7 @@ import com.roomie.app.core.components.RoomieEmptyState
 import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.feature.auth.AuthWelcomeScreen
 import com.roomie.app.feature.auth.OnboardingWizardScreen
+import com.roomie.app.feature.dashboard.FlatDashboardScreen
 import com.roomie.app.feature.discover.DiscoverScreen
 import com.roomie.app.feature.matches.ChatDetailScreen
 import com.roomie.app.feature.matches.MatchesInboxScreen
@@ -219,6 +220,12 @@ fun RoomieRootShell() {
               onOpenChat = { matchId -> activeChatMatchId = matchId },
             )
           }
+          RoomieTab.DASHBOARD -> {
+            FlatDashboardScreen(
+              appState = appState,
+              contentPadding = innerPadding,
+            )
+          }
           RoomieTab.PROFILE -> {
             ProfileScreen(
               appState = appState,
@@ -227,21 +234,6 @@ fun RoomieRootShell() {
               onOpenWishlist = { showWishlist = true },
               onOpenSafetyCenter = { showSafetyCenter = true },
             )
-          }
-          else -> {
-            Box(
-              modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
-              contentAlignment = Alignment.Center,
-            ) {
-              RoomieEmptyState(
-                icon = selectedTab.selectedIcon,
-                title = selectedTab.label,
-                subtitle = "${selectedTab.subtitle}\n\nSigned in as ${currentUser.fullName} (${currentUser.city}).",
-              )
-            }
           }
         }
       }

@@ -143,6 +143,7 @@ fun SafetyCenterScreen(
       // 1. Verification Badges
       item {
         Card(
+          modifier = Modifier.fillMaxWidth(),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
           shape = RoundedCornerShape(22.dp),
           border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -408,6 +409,7 @@ fun SafetyCenterScreen(
       // 7. Blocked Users & Submitted Reports
       item {
         Card(
+          modifier = Modifier.fillMaxWidth(),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
           shape = RoundedCornerShape(20.dp),
           border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
