@@ -6,27 +6,24 @@
 
 ## Core Features Implemented & Emulator-Verified
 
-1. **Auth, 5-Step 3-Intent Onboarding & Profile**
-   - Sign In / Sign Up (with 18+ age validation & persistent SQLite session) + one-tap OJT Demo Accounts.
-   - 3 switchable renter intents: **Looking for a Room**, **Have a Room**, and **Team Up**.
-   - India-calibrated lifestyle attributes (Pure Veg / Jain / Eggetarian / Non-Veg + Non-Veg-at-Home kitchen boundary, Smoking/Drinking, Sleep Schedule, Cleanliness 1–5, WFH/College/Office routine, Guests, Pets, Gender Preference, Strict Dealbreakers) + living prompts & Profile Pause mode.
-2. **Transparent Compatibility Engine (`CompatibilityCalculator` — 100% Unit Tested)**
+1. **Cinematic Welcome, Auth & 5-Step Onboarding**
+   - Full-bleed sunlit apartment photography hero (`Instrument Serif Italic` + `Plus Jakarta Sans ExtraBold`), floating Double-Bezel Auth Sheet, 1-tap Demo Avatar Strip (`Ananya`, `Arjun`, `Meera`), and 5-segment spring-animated Onboarding.
+   - 3 switchable renter intents (**Looking for a Room**, **Have a Room**, **Team Up**) and India-calibrated lifestyle attributes + strict dealbreakers.
+2. **Transparent 5-Pillar Compatibility Engine (`CompatibilityCalculator` — 100% Unit Tested)**
    - Hard dealbreaker gate (Women-Only bidirectional safety, budget overlap, strict smoking/veg/pets).
-   - Deterministic 5-pillar weighted scoring (`Sleep & Routine 25%`, `Cleanliness & Kitchen 25%`, `Social & Guests 20%`, `Food/Smoking/Drinking 15%`, `Budget/Locality/Interests 15%`).
-   - Explainable breakdown card (**Great Matches**, **Good to Discuss**, **Heads Up**) + tailored icebreakers.
-3. **Discover Tab**
-   - 60fps `Animatable` + `graphicsLayer` swipe deck with `INTERESTED` / `SKIP` overlays, **Undo Last Skip**, accessible circular action buttons, **Swipe ↔ List** toggle, multi-criteria filters, **Saved Wishlist**, and celebratory **"It's a Roomie Match!"** popup.
-4. **Explore Flats Marketplace**
-   - Vacant room listings showing **₹0 Brokerage**, transparent Rent/Deposit/Maintenance breakdown, amenities, society rules, and **live Host Compatibility %**.
-   - **Post a Vacant Room** wizard, **Mark Room Filled**, **Request to Match**, and **Host Applicants Inbox** ranked by Compatibility % with 1-tap **Accept & Chat**.
-5. **Matches & Safe 1:1 Chat**
-   - Mutual-match-only messaging (phone numbers hidden), **Smart Compatibility Icebreakers**, photo sharing, real-time **Anti-Scam Safety Alert** banner (`ScamKeywordDetector` for token/advance/UPI triggers), and interactive **Meetup / Flat-Visit Cards** with Accept/Decline & **Share Visit Safely** via Android Share Sheet.
+   - Deterministic 5-pillar weighted scoring with visual **5 Horizontal Pillar Bars**, radial `CompatibilityRingGauge`, explainable **Great Matches / Good to Discuss / Heads Up** cards, and tailored icebreakers.
+3. **Discover Tab (Hinge / Bumble Grade)**
+   - Single compact editorial header (`Kochi ▾` city picker sheet + List/Filter/Saved controls), 3-slide multi-photo story swipe deck with living prompt spotlight, animated radial Compatibility Ring, drag-reactive floating action dock (`Animatable` + `graphicsLayer`), Undo Skip, and full-screen **"It's a Match!"** celebration overlay with inline quick-reply.
+4. **Explore Flats Marketplace (Airbnb Grade)**
+   - Swipeable `HorizontalPager` room carousels with morphing pill dots, **₹0 Brokerage** glass badges, overlapping **Host Passport** portrait badges, 2×2 Bento Cost Breakdown grid, **Post Room** wizard, and compatibility-ranked **Host Applicants Inbox**.
+5. **Matches & Safe 1:1 Chat (iMessage + Apple Wallet Grade)**
+   - Glowing compatibility-ring new matches carousel, grouped rounded message bubbles, live **Anti-Scam Safety Shield** (`ScamKeywordDetector`), and perforated **Ticket-Stub Flat Visit Pass** (`drawWithCache`) with Accept/Decline & **Share Visit Safely**.
 6. **Trust, Verification & Safety Center**
-   - Campus/Work email domain verification badge, masked ID upload + demo admin approval flow, **Women-Only Safety Mode**, Emergency Contact setup, quick-dial Indian helplines (**112**, **181**, **1930**), Report/Block workflows, and Android notification channels.
-7. **Flat OS — Shared-Living Dashboard**
-   - Create or Join a Flat Workspace via 6-character code (Demo code: `RM4K9A`).
-   - **Expense Splitter** (`ExpenseSplitCalculator` — unit tested) with equal/custom splits, minimum-cash-flow debt simplification, **1-tap `upi://pay` intent** + graceful emulator fallback dialog.
-   - **Digital House Rules** agreement checklist and India **Move-In Checklist** (condition photos + official state Tenant Police Verification portal links).
+   - 3-Step Trust Tier progress ring, Campus/Work email verification, masked ID demo approval flow, **Women-Only Safety Mode**, Emergency Contact, quick-dial Indian helplines (**112**, **181**, **1930**), Report/Block, and Android notification channels.
+7. **Flat OS Dashboard & Bento Profile (CRED / Monzo Grade)**
+   - Metallic **Obsidian Hero Flat Card** with net balance, member portrait stack, and 1-tap copyable join code (`RM4K9A`).
+   - Interactive `drawWithCache` **Monthly Spending Donut Chart**, `ExpenseSplitCalculator` debt simplification + **1-tap `upi://pay`** intent (with emulator fallback dialog), **Flatmate House Pact** with member sign-off stamps, and **Move-In Protection Vault**.
+   - 2×2 Bento Profile metrics + 3-way **System / Light (Editorial Porcelain) / Dark (Obsidian Club)** theme selector + Floating Dark Obsidian Island Bottom Nav Bar.
 
 ---
 
@@ -34,7 +31,7 @@
 
 - `android/` — Native Kotlin + Jetpack Compose Android project (`com.roomie.app`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`)
 - `backend/supabase/` — Ready-to-deploy PostgreSQL migrations (`001_initial_schema.sql`, `002_triggers_and_functions.sql`, `003_rls_and_storage.sql`, `seed.sql`)
-- `docs/` — [MARKET_RESEARCH.md](docs/MARKET_RESEARCH.md), [FEATURES.md](docs/FEATURES.md), [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- `docs/` — [MARKET_RESEARCH.md](docs/MARKET_RESEARCH.md), [FEATURES.md](docs/FEATURES.md), [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [UI_REDESIGN_PLAN.md](docs/UI_REDESIGN_PLAN.md)
 - `design-system/roomie/` — [MASTER.md](design-system/roomie/MASTER.md) (Material 3 Expressive Light & Dark tokens)
 - `.agents/skills/` — Installed project Android UI/UX & Compose skills (`mobile-android-design`, `android-design-guidelines`, `material-3-expressive`, `edge-to-edge`, `compose-animations`, `compose-component-design`, `jetpack-compose-performance`)
 

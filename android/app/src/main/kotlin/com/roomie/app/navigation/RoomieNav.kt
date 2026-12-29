@@ -1,5 +1,6 @@
 package com.roomie.app.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -111,6 +112,25 @@ fun RoomieRootShell() {
   var showSafetyCenter by rememberSaveable { mutableStateOf(false) }
   var activeChatMatchId by rememberSaveable { mutableStateOf<String?>(null) }
   var pendingReport by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+
+  // Native Android system Back gesture handling for sub-screens and tabs
+  BackHandler(
+    enabled = pendingReport != null ||
+      activeChatMatchId != null ||
+      showSafetyCenter ||
+      showWishlist ||
+      isEditingProfile ||
+      (currentUser != null && currentUser.onboardingCompleted && selectedTab != RoomieTab.DISCOVER),
+  ) {
+    when {
+      pendingReport != null -> pendingReport = null
+      activeChatMatchId != null -> activeChatMatchId = null
+      showSafetyCenter -> showSafetyCenter = false
+      showWishlist -> showWishlist = false
+      isEditingProfile -> isEditingProfile = false
+      selectedTab != RoomieTab.DISCOVER -> selectedTab = RoomieTab.DISCOVER
+    }
+  }
 
   when {
     currentUser == null -> {
