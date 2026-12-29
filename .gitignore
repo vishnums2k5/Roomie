@@ -1,0 +1,28 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/google-services.json
+android/captures/
+android/.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Env / Secrets
+.env
+.env.*
+!.env.example
+
+# Temporary emulator screenshots / artifacts
+tmp/
+*.tmp
