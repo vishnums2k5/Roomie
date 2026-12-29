@@ -191,27 +191,16 @@ fun RoomieRootShell() {
                 )
               }
               RoomieTab.FLATS -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                  ExploreFlatsScreen(
-                    appState = appState,
-                    contentPadding = standardPadding,
-                    onOpenMatchChat = { matchId ->
-                      selectedTab = RoomieTab.MATCHES
-                      activeChatMatchId = matchId
-                    },
-                    onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
-                  )
-                  RoomieEditorialHeader(
-                    title = "Flats",
-                    actions = {
-                      RoomieCircleIconButton(
-                        icon = Icons.Outlined.BookmarkBorder,
-                        contentDescription = "Open Saved Wishlist",
-                        onClick = { showWishlist = true },
-                      )
-                    },
-                  )
-                }
+                ExploreFlatsScreen(
+                  appState = appState,
+                  contentPadding = PaddingValues(bottom = dockClearance),
+                  onOpenWishlist = { showWishlist = true },
+                  onOpenMatchChat = { matchId ->
+                    selectedTab = RoomieTab.MATCHES
+                    activeChatMatchId = matchId
+                  },
+                  onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
+                )
               }
               RoomieTab.MATCHES -> {
                 Box(modifier = Modifier.fillMaxSize()) {
