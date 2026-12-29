@@ -185,7 +185,6 @@ data class Dealbreakers(
   val strictBudgetOverlap: Boolean = true,
 )
 
-@Immutable
 @Serializable
 data class LifestylePreferences(
   val foodPref: FoodPreference = FoodPreference.NON_VEG,
@@ -204,7 +203,6 @@ data class LifestylePreferences(
   val dealbreakers: Dealbreakers = Dealbreakers(),
 )
 
-@Immutable
 @Serializable
 data class UserProfile(
   val id: String,
@@ -252,7 +250,6 @@ data class UserProfile(
     }
 }
 
-@Immutable
 @Serializable
 data class RoomListing(
   val id: String,
@@ -375,7 +372,6 @@ data class ExpenseSplit(
   val isSettled: Boolean = false,
 )
 
-@Immutable
 @Serializable
 data class FlatExpense(
   val id: String,
@@ -410,7 +406,6 @@ data class MoveInItem(
   val externalLink: String? = null,
 )
 
-@Immutable
 @Serializable
 data class FlatGroup(
   val id: String,
@@ -425,6 +420,12 @@ data class FlatGroup(
 
 @Immutable
 @Serializable
+data class CompatibilityPillar(
+  val label: String,
+  val score: Int,
+)
+
+@Serializable
 data class CompatibilityResult(
   val score: Int,
   val passedDealbreakers: Boolean,
@@ -433,6 +434,7 @@ data class CompatibilityResult(
   val discussPoints: List<String> = emptyList(),
   val headsUpPoints: List<String> = emptyList(),
   val suggestedIcebreakers: List<String> = emptyList(),
+  val pillars: List<CompatibilityPillar> = emptyList(),
 )
 
 @Immutable
@@ -447,7 +449,6 @@ data class DiscoverFilters(
   val minCompatibility: Int = 0,
 )
 
-@Immutable
 data class RoomieAppState(
   val currentUserId: String? = null,
   val users: List<UserProfile> = emptyList(),

@@ -1,9 +1,15 @@
 package com.roomie.app.navigation
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -17,30 +23,26 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.roomie.app.core.components.RoomieEmptyState
+import com.roomie.app.core.components.FloatingNavItem
+import com.roomie.app.core.components.RoomieCircleIconButton
+import com.roomie.app.core.components.RoomieEditorialHeader
+import com.roomie.app.core.components.RoomieFloatingNavBar
 import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.feature.auth.AuthWelcomeScreen
 import com.roomie.app.feature.auth.OnboardingWizardScreen
@@ -102,6 +104,7 @@ fun RoomieRootShell() {
 
   val scope = rememberCoroutineScope()
   val snackbarHostState = remember { SnackbarHostState() }
+  val tabStateHolder = rememberSaveableStateHolder()
   var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
   var isEditingProfile by rememberSaveable { mutableStateOf(false) }
   var showWishlist by rememberSaveable { mutableStateOf(false) }
@@ -141,101 +144,134 @@ fun RoomieRootShell() {
       )
     }
     else -> {
-      Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-          TopAppBar(
-            title = {
-              Text(
-                text = if (selectedTab == RoomieTab.DISCOVER) "Roomie" else selectedTab.label,
-                style = MaterialTheme.typography.headlineSmall,
-              )
-            },
-            actions = {
-              if (selectedTab == RoomieTab.DISCOVER || selectedTab == RoomieTab.FLATS) {
-                IconButton(onClick = { showWishlist = true }) {
-                  Icon(Icons.Outlined.BookmarkBorder, contentDescription = "Open Saved Wishlist")
+      val unreadMatchesCount = remember(appState.messages, appState.matches, currentUser.id) {
+        val myMatchIds = appState.matches
+          .filter { it.userAId == currentUser.id || it.userBId == currentUser.id }
+          .map { it.id }
+          .toSet()
+        appState.messages.count { it.matchId in myMatchIds && it.senderId != currentUser.id && !it.isRead }
+      }
+
+      val navItems = remember(unreadMatchesCount) {
+        RoomieTab.entries.map { tab ->
+          FloatingNavItem(
+            label = tab.label,
+            selectedIcon = tab.selectedIcon,
+            unselectedIcon = tab.unselectedIcon,
+            badgeCount = if (tab == RoomieTab.MATCHES) unreadMatchesCount else 0,
+          )
+        }
+      }
+
+      val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+      val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+      // Reserve space for the floating dark island dock (~78dp + nav bar inset) so lists scroll cleanly past it
+      val dockClearance = navBottom + 86.dp
+      val headerPlusStatus = statusTop + 64.dp
+
+      Box(modifier = Modifier.fillMaxSize()) {
+        Crossfade(
+          targetState = selectedTab,
+          animationSpec = tween(durationMillis = 140),
+          label = "tabCrossfade",
+        ) { tab ->
+          tabStateHolder.SaveableStateProvider(key = tab.name) {
+            val standardPadding = PaddingValues(top = headerPlusStatus, bottom = dockClearance)
+            when (tab) {
+              RoomieTab.DISCOVER -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  DiscoverScreen(
+                    appState = appState,
+                    contentPadding = standardPadding,
+                    onOpenMatchChat = { matchId ->
+                      selectedTab = RoomieTab.MATCHES
+                      activeChatMatchId = matchId
+                    },
+                    onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
+                  )
+                  RoomieEditorialHeader(
+                    title = "Roomie",
+                    actions = {
+                      RoomieCircleIconButton(
+                        icon = Icons.Outlined.BookmarkBorder,
+                        contentDescription = "Open Saved Wishlist",
+                        onClick = { showWishlist = true },
+                      )
+                    },
+                  )
                 }
               }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-            ),
-          )
-        },
-        bottomBar = {
-          NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-          ) {
-            RoomieTab.entries.forEach { tab ->
-              val selected = tab == selectedTab
-              NavigationBarItem(
-                selected = selected,
-                onClick = { selectedTab = tab },
-                icon = {
-                  Icon(
-                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                    contentDescription = tab.label,
+              RoomieTab.FLATS -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  ExploreFlatsScreen(
+                    appState = appState,
+                    contentPadding = standardPadding,
+                    onOpenMatchChat = { matchId ->
+                      selectedTab = RoomieTab.MATCHES
+                      activeChatMatchId = matchId
+                    },
+                    onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
                   )
-                },
-                label = {
-                  Text(
-                    text = tab.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
+                  RoomieEditorialHeader(
+                    title = "Flats",
+                    actions = {
+                      RoomieCircleIconButton(
+                        icon = Icons.Outlined.BookmarkBorder,
+                        contentDescription = "Open Saved Wishlist",
+                        onClick = { showWishlist = true },
+                      )
+                    },
                   )
-                },
-              )
+                }
+              }
+              RoomieTab.MATCHES -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  MatchesInboxScreen(
+                    appState = appState,
+                    contentPadding = standardPadding,
+                    onOpenChat = { matchId -> activeChatMatchId = matchId },
+                  )
+                  RoomieEditorialHeader(title = "Matches")
+                }
+              }
+              RoomieTab.DASHBOARD -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  FlatDashboardScreen(
+                    appState = appState,
+                    contentPadding = standardPadding,
+                  )
+                  RoomieEditorialHeader(title = "Flat OS")
+                }
+              }
+              RoomieTab.PROFILE -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  ProfileScreen(
+                    appState = appState,
+                    contentPadding = standardPadding,
+                    onEditProfile = { isEditingProfile = true },
+                    onOpenWishlist = { showWishlist = true },
+                    onOpenSafetyCenter = { showSafetyCenter = true },
+                  )
+                  RoomieEditorialHeader(title = "Profile")
+                }
+              }
             }
           }
-        },
-      ) { innerPadding ->
-        when (selectedTab) {
-          RoomieTab.DISCOVER -> {
-            DiscoverScreen(
-              appState = appState,
-              contentPadding = innerPadding,
-              onOpenMatchChat = { matchId ->
-                selectedTab = RoomieTab.MATCHES
-                activeChatMatchId = matchId
-              },
-              onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
-            )
-          }
-          RoomieTab.FLATS -> {
-            ExploreFlatsScreen(
-              appState = appState,
-              contentPadding = innerPadding,
-              onOpenMatchChat = { matchId ->
-                selectedTab = RoomieTab.MATCHES
-                activeChatMatchId = matchId
-              },
-              onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
-            )
-          }
-          RoomieTab.MATCHES -> {
-            MatchesInboxScreen(
-              appState = appState,
-              contentPadding = innerPadding,
-              onOpenChat = { matchId -> activeChatMatchId = matchId },
-            )
-          }
-          RoomieTab.DASHBOARD -> {
-            FlatDashboardScreen(
-              appState = appState,
-              contentPadding = innerPadding,
-            )
-          }
-          RoomieTab.PROFILE -> {
-            ProfileScreen(
-              appState = appState,
-              contentPadding = innerPadding,
-              onEditProfile = { isEditingProfile = true },
-              onOpenWishlist = { showWishlist = true },
-              onOpenSafetyCenter = { showSafetyCenter = true },
-            )
-          }
         }
+
+        SnackbarHost(
+          hostState = snackbarHostState,
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = dockClearance),
+        )
+
+        RoomieFloatingNavBar(
+          items = navItems,
+          selectedIndex = selectedTab.ordinal,
+          onSelect = { idx -> selectedTab = RoomieTab.entries[idx] },
+          modifier = Modifier.align(Alignment.BottomCenter),
+        )
       }
     }
   }

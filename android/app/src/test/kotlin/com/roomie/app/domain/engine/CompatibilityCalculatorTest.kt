@@ -72,6 +72,8 @@ class CompatibilityCalculatorTest {
     assertTrue(result.greatMatches.isNotEmpty())
     assertTrue(result.headsUpPoints.isEmpty())
     assertEquals(3, result.suggestedIcebreakers.size)
+    assertEquals(5, result.pillars.size)
+    assertTrue(result.pillars.all { it.score == 100 })
   }
 
   @Test

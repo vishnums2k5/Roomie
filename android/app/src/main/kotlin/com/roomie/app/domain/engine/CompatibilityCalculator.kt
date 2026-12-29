@@ -1,5 +1,6 @@
 package com.roomie.app.domain.engine
 
+import com.roomie.app.domain.model.CompatibilityPillar
 import com.roomie.app.domain.model.CompatibilityResult
 import com.roomie.app.domain.model.DrinkingHabit
 import com.roomie.app.domain.model.FoodPreference
@@ -139,6 +140,13 @@ object CompatibilityCalculator {
 
     val score = (weightedTotal * 100.0).roundToInt().coerceIn(0, 100)
     val icebreakers = buildIcebreakers(a, b, sharedLocalities.firstOrNull(), sharedInterests.firstOrNull(), discuss.firstOrNull())
+    val pillars = listOf(
+      CompatibilityPillar("Sleep & Routine", (pillarSleepRoutine * 100.0).roundToInt().coerceIn(0, 100)),
+      CompatibilityPillar("Cleanliness & Kitchen", (pillarCleanKitchen * 100.0).roundToInt().coerceIn(0, 100)),
+      CompatibilityPillar("Social & Guests", (pillarSocialGuests * 100.0).roundToInt().coerceIn(0, 100)),
+      CompatibilityPillar("Food & Habits", (pillarHabits * 100.0).roundToInt().coerceIn(0, 100)),
+      CompatibilityPillar("Budget & Area", (pillarPractical * 100.0).roundToInt().coerceIn(0, 100)),
+    )
 
     return CompatibilityResult(
       score = if (passed) score else 0,
@@ -148,6 +156,7 @@ object CompatibilityCalculator {
       discussPoints = discuss.distinct().take(4),
       headsUpPoints = headsUp.distinct().take(4),
       suggestedIcebreakers = icebreakers,
+      pillars = pillars,
     )
   }
 
