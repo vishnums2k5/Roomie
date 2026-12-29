@@ -179,27 +179,16 @@ fun RoomieRootShell() {
             val standardPadding = PaddingValues(top = headerPlusStatus, bottom = dockClearance)
             when (tab) {
               RoomieTab.DISCOVER -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                  DiscoverScreen(
-                    appState = appState,
-                    contentPadding = standardPadding,
-                    onOpenMatchChat = { matchId ->
-                      selectedTab = RoomieTab.MATCHES
-                      activeChatMatchId = matchId
-                    },
-                    onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
-                  )
-                  RoomieEditorialHeader(
-                    title = "Roomie",
-                    actions = {
-                      RoomieCircleIconButton(
-                        icon = Icons.Outlined.BookmarkBorder,
-                        contentDescription = "Open Saved Wishlist",
-                        onClick = { showWishlist = true },
-                      )
-                    },
-                  )
-                }
+                DiscoverScreen(
+                  appState = appState,
+                  contentPadding = PaddingValues(bottom = dockClearance),
+                  onOpenWishlist = { showWishlist = true },
+                  onOpenMatchChat = { matchId ->
+                    selectedTab = RoomieTab.MATCHES
+                    activeChatMatchId = matchId
+                  },
+                  onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
+                )
               }
               RoomieTab.FLATS -> {
                 Box(modifier = Modifier.fillMaxSize()) {
