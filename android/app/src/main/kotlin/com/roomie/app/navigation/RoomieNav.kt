@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Explore
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -37,7 +39,9 @@ import com.roomie.app.core.components.RoomieEmptyState
 import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.feature.auth.AuthWelcomeScreen
 import com.roomie.app.feature.auth.OnboardingWizardScreen
+import com.roomie.app.feature.discover.DiscoverScreen
 import com.roomie.app.feature.profile.ProfileScreen
+import com.roomie.app.feature.wishlist.WishlistScreen
 
 enum class RoomieTab(
   val label: String,
@@ -86,6 +90,7 @@ fun RoomieRootShell() {
 
   var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
   var isEditingProfile by rememberSaveable { mutableStateOf(false) }
+  var showWishlist by rememberSaveable { mutableStateOf(false) }
 
   when {
     currentUser == null -> {
@@ -98,6 +103,12 @@ fun RoomieRootShell() {
         onFinished = { isEditingProfile = false },
       )
     }
+    showWishlist -> {
+      WishlistScreen(
+        appState = appState,
+        onBack = { showWishlist = false },
+      )
+    }
     else -> {
       Scaffold(
         topBar = {
@@ -107,6 +118,13 @@ fun RoomieRootShell() {
                 text = if (selectedTab == RoomieTab.DISCOVER) "Roomie" else selectedTab.label,
                 style = MaterialTheme.typography.headlineSmall,
               )
+            },
+            actions = {
+              if (selectedTab == RoomieTab.DISCOVER || selectedTab == RoomieTab.FLATS) {
+                IconButton(onClick = { showWishlist = true }) {
+                  Icon(Icons.Outlined.BookmarkBorder, contentDescription = "Open Saved Wishlist")
+                }
+              }
             },
             colors = TopAppBarDefaults.topAppBarColors(
               containerColor = MaterialTheme.colorScheme.surface,
@@ -141,12 +159,20 @@ fun RoomieRootShell() {
         },
       ) { innerPadding ->
         when (selectedTab) {
+          RoomieTab.DISCOVER -> {
+            DiscoverScreen(
+              appState = appState,
+              contentPadding = innerPadding,
+              onOpenMatchChat = { selectedTab = RoomieTab.MATCHES },
+              onReportTarget = { _, _, _ -> },
+            )
+          }
           RoomieTab.PROFILE -> {
             ProfileScreen(
               appState = appState,
               contentPadding = innerPadding,
               onEditProfile = { isEditingProfile = true },
-              onOpenWishlist = {},
+              onOpenWishlist = { showWishlist = true },
               onOpenSafetyCenter = {},
             )
           }
