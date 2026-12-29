@@ -20,15 +20,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +49,10 @@ import com.roomie.app.feature.matches.ChatDetailScreen
 import com.roomie.app.feature.matches.MatchesInboxScreen
 import com.roomie.app.feature.profile.ProfileScreen
 import com.roomie.app.feature.rooms.ExploreFlatsScreen
+import com.roomie.app.feature.safety.ReportTargetSheetContent
+import com.roomie.app.feature.safety.SafetyCenterScreen
 import com.roomie.app.feature.wishlist.WishlistScreen
+import kotlinx.coroutines.launch
 
 enum class RoomieTab(
   val label: String,
@@ -91,10 +99,14 @@ fun RoomieRootShell() {
   val appState by repository.state.collectAsStateWithLifecycle()
   val currentUser = appState.currentUser
 
+  val scope = rememberCoroutineScope()
+  val snackbarHostState = remember { SnackbarHostState() }
   var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
   var isEditingProfile by rememberSaveable { mutableStateOf(false) }
   var showWishlist by rememberSaveable { mutableStateOf(false) }
+  var showSafetyCenter by rememberSaveable { mutableStateOf(false) }
   var activeChatMatchId by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingReport by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
   when {
     currentUser == null -> {
@@ -112,7 +124,13 @@ fun RoomieRootShell() {
         matchId = activeChatMatchId!!,
         appState = appState,
         onBack = { activeChatMatchId = null },
-        onReportTarget = { _, _, _ -> },
+        onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
+      )
+    }
+    showSafetyCenter -> {
+      SafetyCenterScreen(
+        appState = appState,
+        onBack = { showSafetyCenter = false },
       )
     }
     showWishlist -> {
@@ -123,6 +141,7 @@ fun RoomieRootShell() {
     }
     else -> {
       Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
           TopAppBar(
             title = {
@@ -179,7 +198,7 @@ fun RoomieRootShell() {
                 selectedTab = RoomieTab.MATCHES
                 activeChatMatchId = matchId
               },
-              onReportTarget = { _, _, _ -> },
+              onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
             )
           }
           RoomieTab.FLATS -> {
@@ -190,7 +209,7 @@ fun RoomieRootShell() {
                 selectedTab = RoomieTab.MATCHES
                 activeChatMatchId = matchId
               },
-              onReportTarget = { _, _, _ -> },
+              onReportTarget = { type, id, label -> pendingReport = Triple(type, id, label) },
             )
           }
           RoomieTab.MATCHES -> {
@@ -206,7 +225,7 @@ fun RoomieRootShell() {
               contentPadding = innerPadding,
               onEditProfile = { isEditingProfile = true },
               onOpenWishlist = { showWishlist = true },
-              onOpenSafetyCenter = {},
+              onOpenSafetyCenter = { showSafetyCenter = true },
             )
           }
           else -> {
@@ -226,6 +245,21 @@ fun RoomieRootShell() {
           }
         }
       }
+    }
+  }
+
+  pendingReport?.let { (type, id, label) ->
+    ModalBottomSheet(onDismissRequest = { pendingReport = null }) {
+      ReportTargetSheetContent(
+        targetLabel = label,
+        onSubmit = { reason, details ->
+          pendingReport = null
+          scope.launch {
+            repository.submitReport(type, id, reason, details)
+            snackbarHostState.showSnackbar("Safety report submitted for review.")
+          }
+        },
+      )
     }
   }
 }
