@@ -1,0 +1,5 @@
+# Copy to local.properties and fill in your local Android SDK + optional Supabase credentials.
+# Leaving SUPABASE_URL blank runs Roomie in full Offline-First Local SQLite Mode (ideal for OJT demo).
+sdk.dir=/Users/your-username/Library/Android/sdk
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
