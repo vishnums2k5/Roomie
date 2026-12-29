@@ -40,6 +40,8 @@ import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.feature.auth.AuthWelcomeScreen
 import com.roomie.app.feature.auth.OnboardingWizardScreen
 import com.roomie.app.feature.discover.DiscoverScreen
+import com.roomie.app.feature.matches.ChatDetailScreen
+import com.roomie.app.feature.matches.MatchesInboxScreen
 import com.roomie.app.feature.profile.ProfileScreen
 import com.roomie.app.feature.rooms.ExploreFlatsScreen
 import com.roomie.app.feature.wishlist.WishlistScreen
@@ -92,6 +94,7 @@ fun RoomieRootShell() {
   var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
   var isEditingProfile by rememberSaveable { mutableStateOf(false) }
   var showWishlist by rememberSaveable { mutableStateOf(false) }
+  var activeChatMatchId by rememberSaveable { mutableStateOf<String?>(null) }
 
   when {
     currentUser == null -> {
@@ -102,6 +105,14 @@ fun RoomieRootShell() {
         initialProfile = currentUser,
         isEditingExisting = currentUser.onboardingCompleted,
         onFinished = { isEditingProfile = false },
+      )
+    }
+    activeChatMatchId != null -> {
+      ChatDetailScreen(
+        matchId = activeChatMatchId!!,
+        appState = appState,
+        onBack = { activeChatMatchId = null },
+        onReportTarget = { _, _, _ -> },
       )
     }
     showWishlist -> {
@@ -164,7 +175,10 @@ fun RoomieRootShell() {
             DiscoverScreen(
               appState = appState,
               contentPadding = innerPadding,
-              onOpenMatchChat = { selectedTab = RoomieTab.MATCHES },
+              onOpenMatchChat = { matchId ->
+                selectedTab = RoomieTab.MATCHES
+                activeChatMatchId = matchId
+              },
               onReportTarget = { _, _, _ -> },
             )
           }
@@ -172,8 +186,18 @@ fun RoomieRootShell() {
             ExploreFlatsScreen(
               appState = appState,
               contentPadding = innerPadding,
-              onOpenMatchChat = { selectedTab = RoomieTab.MATCHES },
+              onOpenMatchChat = { matchId ->
+                selectedTab = RoomieTab.MATCHES
+                activeChatMatchId = matchId
+              },
               onReportTarget = { _, _, _ -> },
+            )
+          }
+          RoomieTab.MATCHES -> {
+            MatchesInboxScreen(
+              appState = appState,
+              contentPadding = innerPadding,
+              onOpenChat = { matchId -> activeChatMatchId = matchId },
             )
           }
           RoomieTab.PROFILE -> {
