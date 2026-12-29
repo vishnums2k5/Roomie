@@ -7,15 +7,15 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -36,21 +37,15 @@ import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,13 +55,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.roomie.app.core.components.CompatibilityRingGauge
+import com.roomie.app.core.components.DoubleBezelCard
 import com.roomie.app.core.components.LifestyleTagChip
+import com.roomie.app.core.components.RoomieCircleIconButton
+import com.roomie.app.core.components.RoomieEditorialHeader
 import com.roomie.app.core.components.RoomiePrimaryButton
 import com.roomie.app.core.components.VerificationBadge
+import com.roomie.app.core.motion.roomieBouncyClick
+import com.roomie.app.core.theme.RoomieTheme
 import com.roomie.app.core.util.RoomieNotificationHelper
 import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.domain.model.Gender
@@ -75,7 +79,6 @@ import com.roomie.app.domain.model.RoomieCatalog
 import com.roomie.app.domain.model.VerificationStatus
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SafetyCenterScreen(
   appState: RoomieAppState,
@@ -86,6 +89,7 @@ fun SafetyCenterScreen(
   val repository = LocalRoomieContainer.current.repository
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  val extended = RoomieTheme.extendedColors
 
   var workEmail by rememberSaveable(me.id) { mutableStateOf("") }
   var emailStatusMsg by rememberSaveable(me.id) { mutableStateOf<String?>(null) }
@@ -118,40 +122,67 @@ fun SafetyCenterScreen(
     appState.reports.filter { it.reporterId == me.id }
   }
 
-  Scaffold(
-    modifier = modifier.fillMaxSize(),
-    topBar = {
-      TopAppBar(
-        title = { Text("Trust & Safety Center") },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-          }
-        },
-      )
-    },
-  ) { innerPadding ->
+  val trustStepsDone = remember(me) {
+    var n = 0
+    if (me.emailVerifiedBadge) n++
+    if (me.idVerificationStatus == VerificationStatus.VERIFIED) n++
+    if (me.emergencyContactPhone.isNotBlank()) n++
+    n
+  }
+
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background),
+  ) {
+    RoomieEditorialHeader(
+      title = "Safety Center",
+      subtitle = "Verification, privacy & quick helplines",
+      leading = {
+        RoomieCircleIconButton(
+          icon = Icons.AutoMirrored.Rounded.ArrowBack,
+          contentDescription = "Back",
+          onClick = onBack,
+        )
+      },
+    )
+
     LazyColumn(
       modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding)
-        .consumeWindowInsets(innerPadding)
+        .weight(1f)
+        .fillMaxWidth()
         .imePadding(),
-      contentPadding = PaddingValues(16.dp),
+      contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      // 1. Verification Badges
-      item {
-        Card(
-          modifier = Modifier.fillMaxWidth(),
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-          shape = RoundedCornerShape(22.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      // Visual 3-Step Trust Ladder Banner
+      item(key = "trust_ladder", contentType = "ladder") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+          ) {
+            CompatibilityRingGauge(score = (trustStepsDone * 100) / 3, size = 60.dp, strokeWidth = 5.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text("Trust Tier · $trustStepsDone of 3 Verified", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+              Text(
+                text = "1. Campus/Work Email  ·  2. Masked ID  ·  3. Emergency Contact",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+        }
+      }
+
+      // 1. Campus / Work Email Badge
+      item(key = "email_badge", contentType = "verification_card") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Icon(Icons.Rounded.MarkEmailRead, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-              Text("Campus / Work Email Badge", style = MaterialTheme.typography.titleMedium)
+              Icon(Icons.Rounded.MarkEmailRead, contentDescription = null, tint = extended.emeraldAccent)
+              Text("Campus / Work Email Badge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             if (me.emailVerifiedBadge) {
               VerificationBadge(label = "Verified · ${me.verifiedDomain ?: "Campus/Work"}")
@@ -168,7 +199,7 @@ fun SafetyCenterScreen(
                 placeholder = { Text("name@cusat.ac.in or name@company.com") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(15.dp),
                 modifier = Modifier.fillMaxWidth(),
               )
               if (emailStatusMsg != null) {
@@ -191,34 +222,30 @@ fun SafetyCenterScreen(
       }
 
       // 2. ID Verification Upload
-      item {
-        Card(
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-          shape = RoundedCornerShape(22.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      item(key = "id_verification", contentType = "verification_card") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Badge, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Student / Masked ID Badge", style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.Rounded.Badge, contentDescription = null, tint = extended.coralAccent)
+                Text("Student / Masked ID Badge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
               }
               LifestyleTagChip(me.idVerificationStatus.label, emphasized = me.idVerificationStatus == VerificationStatus.VERIFIED)
             }
             Text(
-              text = "Upload a masked College ID or Govt ID for reviewer approval. Raw ID images are kept private.",
+              text = "Upload a masked College ID or Govt ID for reviewer approval. Raw ID images stay private.",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             when (me.idVerificationStatus) {
               VerificationStatus.VERIFIED -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
-                  Text("Your ID badge is active on Discover & Explore Flats.", style = MaterialTheme.typography.bodySmall)
+                  Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = extended.emeraldAccent, modifier = Modifier.size(18.dp))
+                  Text("Your ID badge is active across Discover & Flats.", style = MaterialTheme.typography.bodySmall)
                 }
               }
               VerificationStatus.PENDING -> {
@@ -239,17 +266,17 @@ fun SafetyCenterScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                   OutlinedButton(
                     onClick = { idDocPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(15.dp),
+                    modifier = Modifier.weight(1f).height(52.dp),
                   ) {
                     Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pick ID Photo")
+                    Text("Pick ID")
                   }
                   RoomiePrimaryButton(
                     text = "Submit Demo ID",
                     onClick = { scope.launch { repository.submitIdVerification("roomie://id/demo_student_id") } },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.2f),
                   )
                 }
               }
@@ -260,25 +287,23 @@ fun SafetyCenterScreen(
 
       // 3. Women-Only Safety Mode
       if (me.gender == Gender.FEMALE) {
-        item {
-          Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)),
-            shape = RoundedCornerShape(20.dp),
+        item(key = "women_only", contentType = "toggle_card") {
+          DoubleBezelCard(
+            outerColor = extended.emeraldAccent.copy(alpha = 0.16f),
+            innerPadding = PaddingValues(16.dp),
           ) {
             Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+              modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Icon(Icons.Rounded.Shield, contentDescription = null, tint = extended.emeraldAccent)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                   Text("Women-Only Safety Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                   Text(
-                    "Restricts Discover & Explore Flats visibility strictly to female flatmates.",
+                    "Restricts Discover & Flats visibility strictly to female flatmates.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -293,17 +318,13 @@ fun SafetyCenterScreen(
         }
       }
 
-      // 4. Emergency Contact & Helplines
-      item {
-        Card(
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-          shape = RoundedCornerShape(22.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Trusted Emergency Contact", style = MaterialTheme.typography.titleMedium)
+      // 4. Emergency Contact
+      item(key = "emergency_contact", contentType = "form_card") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Trusted Emergency Contact", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-              text = "Included automatically whenever you tap \"Share Visit Safely\" on a Flat Visit card in Chat.",
+              text = "Included automatically whenever you tap \"Share Visit Safely\" on a Flat Visit Pass.",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -313,7 +334,7 @@ fun SafetyCenterScreen(
               label = { Text("Contact Name") },
               placeholder = { Text("e.g., Mom / Best Friend") },
               singleLine = true,
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(15.dp),
               modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -323,7 +344,7 @@ fun SafetyCenterScreen(
               placeholder = { Text("+91 98470 XXXXX") },
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
               singleLine = true,
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(15.dp),
               modifier = Modifier.fillMaxWidth(),
             )
             RoomiePrimaryButton(
@@ -340,22 +361,22 @@ fun SafetyCenterScreen(
         }
       }
 
-      // 5. Indian Emergency Helplines (Quick Dial)
-      item {
-        Card(
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)),
-          shape = RoundedCornerShape(20.dp),
+      // 5. Indian Emergency Helplines
+      item(key = "helplines", contentType = "helplines") {
+        DoubleBezelCard(
+          outerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+          innerPadding = PaddingValues(16.dp),
         ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("India Safety Helplines (Quick Dial)", style = MaterialTheme.typography.titleMedium)
+          Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("India Safety Helplines (Quick Dial)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-              HelplineButton("112 Emergency", "112", Modifier.weight(1f)) { num ->
+              HelplineTile("112", "Emergency", Modifier.weight(1f)) { num ->
                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$num")))
               }
-              HelplineButton("181 Women", "181", Modifier.weight(1f)) { num ->
+              HelplineTile("181", "Women", Modifier.weight(1f)) { num ->
                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$num")))
               }
-              HelplineButton("1930 Cyber", "1930", Modifier.weight(1f)) { num ->
+              HelplineTile("1930", "Cyber Fraud", Modifier.weight(1f)) { num ->
                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$num")))
               }
             }
@@ -363,26 +384,20 @@ fun SafetyCenterScreen(
         }
       }
 
-      // 6. Notifications Test & Channels
-      item {
-        Card(
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-          shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
+      // 6. Notifications Test
+      item(key = "notifications", contentType = "toggle_card") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
           Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-              Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = extended.coralAccent)
               Spacer(modifier = Modifier.width(12.dp))
               Column {
-                Text("Android Push Alerts", style = MaterialTheme.typography.titleSmall)
-                Text("Matches, visit proposals & Flat OS splits", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Android Push Alerts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Matches, visit passes & Flat OS splits", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
               }
             }
             OutlinedButton(
@@ -398,7 +413,7 @@ fun SafetyCenterScreen(
                   )
                 }
               },
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(13.dp),
             ) {
               Text("Test Alert")
             }
@@ -407,15 +422,10 @@ fun SafetyCenterScreen(
       }
 
       // 7. Blocked Users & Submitted Reports
-      item {
-        Card(
-          modifier = Modifier.fillMaxWidth(),
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-          shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Blocked Users (${myBlocks.size})", style = MaterialTheme.typography.titleSmall)
+      item(key = "blocks_reports", contentType = "list_card") {
+        DoubleBezelCard(innerPadding = PaddingValues(16.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Blocked Users (${myBlocks.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (myBlocks.isEmpty()) {
               Text("No blocked users.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
@@ -434,7 +444,7 @@ fun SafetyCenterScreen(
             }
 
             if (myReports.isNotEmpty()) {
-              Text("Submitted Reports (${myReports.size})", style = MaterialTheme.typography.titleSmall)
+              Text("Submitted Reports (${myReports.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
               myReports.forEach { rep ->
                 Text(
                   text = "• ${rep.reason} (${rep.targetType})",
@@ -451,25 +461,36 @@ fun SafetyCenterScreen(
 }
 
 @Composable
-private fun HelplineButton(
-  label: String,
+private fun HelplineTile(
   number: String,
+  label: String,
   modifier: Modifier = Modifier,
   onDial: (String) -> Unit,
 ) {
   Surface(
-    onClick = { onDial(number) },
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    shape = RoundedCornerShape(14.dp),
-    modifier = modifier,
+    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+    shape = RoundedCornerShape(16.dp),
+    modifier = modifier
+      .clip(RoundedCornerShape(16.dp))
+      .roomieBouncyClick(role = Role.Button) { onDial(number) },
   ) {
     Column(
-      modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+      modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      Icon(Icons.Rounded.Call, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-      Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+      Surface(
+        color = MaterialTheme.colorScheme.error,
+        contentColor = Color.White,
+        shape = CircleShape,
+        modifier = Modifier.size(30.dp),
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(15.dp))
+        }
+      }
+      Text(number, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+      Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 }
@@ -491,7 +512,7 @@ fun ReportTargetSheetContent(
       .padding(horizontal = 20.dp, vertical = 12.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text("Report $targetLabel", style = MaterialTheme.typography.titleLarge)
+    Text("Report $targetLabel", style = MaterialTheme.typography.headlineSmall)
     Text(
       text = "Reports help keep Roomie broker-free and safe. Select a reason:",
       style = MaterialTheme.typography.bodySmall,
@@ -511,7 +532,7 @@ fun ReportTargetSheetContent(
       onValueChange = { details = it },
       label = { Text("Additional details (optional)") },
       minLines = 2,
-      shape = RoundedCornerShape(14.dp),
+      shape = RoundedCornerShape(15.dp),
       modifier = Modifier.fillMaxWidth(),
     )
     RoomiePrimaryButton(

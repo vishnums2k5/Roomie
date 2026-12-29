@@ -1,14 +1,17 @@
 package com.roomie.app.feature.wishlist
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,18 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkRemove
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,17 +38,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.roomie.app.core.components.CompatibilityPill
+import com.roomie.app.core.components.DoubleBezelCard
+import com.roomie.app.core.components.RoomieCircleIconButton
+import com.roomie.app.core.components.RoomieEditorialHeader
 import com.roomie.app.core.components.RoomieEmptyState
 import com.roomie.app.core.components.RoomiePhoto
+import com.roomie.app.core.motion.RoomieMotion
+import com.roomie.app.core.motion.roomieBouncyClick
+import com.roomie.app.core.theme.RoomieTheme
 import com.roomie.app.di.LocalRoomieContainer
 import com.roomie.app.domain.engine.CompatibilityCalculator
 import com.roomie.app.domain.model.RoomieAppState
 import com.roomie.app.domain.model.WishlistTargetType
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WishlistScreen(
   appState: RoomieAppState,
@@ -62,6 +67,7 @@ fun WishlistScreen(
   val me = appState.currentUser ?: return
   val repository = LocalRoomieContainer.current.repository
   val scope = rememberCoroutineScope()
+  val extended = RoomieTheme.extendedColors
   var tabIndex by rememberSaveable { mutableIntStateOf(0) }
 
   val savedProfiles = remember(appState.wishlists, appState.users, me.id) {
@@ -79,125 +85,153 @@ fun WishlistScreen(
     appState.rooms.filter { it.id in ids }
   }
 
-  Scaffold(
-    modifier = modifier.fillMaxSize(),
-    topBar = {
-      TopAppBar(
-        title = { Text("Saved Wishlist") },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-          }
-        },
-      )
-    },
-  ) { innerPadding ->
-    Column(
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+      .navigationBarsPadding(),
+  ) {
+    RoomieEditorialHeader(
+      title = "Saved Wishlist",
+      subtitle = "Shortlisted flatmates & rooms",
+      leading = {
+        RoomieCircleIconButton(
+          icon = Icons.AutoMirrored.Rounded.ArrowBack,
+          contentDescription = "Back",
+          onClick = onBack,
+        )
+      },
+    )
+
+    Row(
       modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding)
-        .consumeWindowInsets(innerPadding),
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 6.dp)
+        .clip(RoundedCornerShape(18.dp))
+        .background(extended.bezelOuter)
+        .padding(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      SingleChoiceSegmentedButtonRow(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 8.dp),
-      ) {
-        SegmentedButton(
-          selected = tabIndex == 0,
-          onClick = { tabIndex = 0 },
-          shape = SegmentedButtonDefaults.itemShape(0, 2),
+      listOf("Profiles (${savedProfiles.size})", "Rooms (${savedRooms.size})").forEachIndexed { idx, label ->
+        val selected = tabIndex == idx
+        val bg by animateColorAsState(
+          targetValue = if (selected) extended.cardCore else Color.Transparent,
+          animationSpec = RoomieMotion.spatialFastSpec(),
+          label = "wishTabBg",
+        )
+        val fg by animateColorAsState(
+          targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+          animationSpec = RoomieMotion.spatialFastSpec(),
+          label = "wishTabFg",
+        )
+        Surface(
+          color = bg,
+          contentColor = fg,
+          shape = RoundedCornerShape(14.dp),
+          shadowElevation = if (selected) 2.dp else 0.dp,
+          modifier = Modifier
+            .weight(1f)
+            .height(40.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .roomieBouncyClick(role = Role.Tab) { tabIndex = idx },
         ) {
-          Text("Profiles (${savedProfiles.size})")
-        }
-        SegmentedButton(
-          selected = tabIndex == 1,
-          onClick = { tabIndex = 1 },
-          shape = SegmentedButtonDefaults.itemShape(1, 2),
-        ) {
-          Text("Rooms (${savedRooms.size})")
+          Box(contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+          }
         }
       }
+    }
 
-      if (tabIndex == 0) {
-        if (savedProfiles.isEmpty()) {
+    if (tabIndex == 0) {
+      if (savedProfiles.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           RoomieEmptyState(
             icon = Icons.Rounded.Bookmark,
             title = "No saved profiles yet",
             subtitle = "Tap the bookmark icon on any Discover card to shortlist flatmates.",
           )
-        } else {
-          LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            items(savedProfiles, key = { it.id }) { profile ->
-              val score = CompatibilityCalculator.evaluate(me, profile).score
-              Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-              ) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                  RoomiePhoto(
-                    uri = profile.photoUrls.firstOrNull(),
-                    label = profile.fullName,
-                    modifier = Modifier.size(52.dp).clip(CircleShape),
+        }
+      } else {
+        LazyColumn(
+          contentPadding = PaddingValues(16.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          items(
+            items = savedProfiles,
+            key = { it.id },
+            contentType = { "saved_profile" },
+          ) { profile ->
+            val score = remember(me, profile) { CompatibilityCalculator.evaluate(me, profile).score }
+            DoubleBezelCard(innerPadding = PaddingValues(14.dp)) {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                RoomiePhoto(
+                  uri = profile.photoUrls.firstOrNull(),
+                  label = profile.fullName,
+                  modifier = Modifier.size(54.dp).clip(CircleShape),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                  Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${profile.firstName}, ${profile.age}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    CompatibilityPill(score = score, compact = true)
+                  }
+                  Text(
+                    text = "${profile.city} · ₹${profile.budgetMin}–₹${profile.budgetMax}/mo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
-                  Spacer(modifier = Modifier.width(12.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                      Text("${profile.firstName}, ${profile.age}", style = MaterialTheme.typography.titleMedium)
-                      CompatibilityPill(score = score, compact = true)
-                    }
-                    Text("${profile.city} · ₹${profile.budgetMin}–₹${profile.budgetMax}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                  }
-                  IconButton(onClick = {
-                    scope.launch { repository.toggleWishlist(WishlistTargetType.PROFILE, profile.id) }
-                  }) {
-                    Icon(Icons.Rounded.BookmarkRemove, contentDescription = "Remove from saved")
-                  }
+                }
+                IconButton(onClick = {
+                  scope.launch { repository.toggleWishlist(WishlistTargetType.PROFILE, profile.id) }
+                }) {
+                  Icon(Icons.Rounded.BookmarkRemove, contentDescription = "Remove from saved")
                 }
               }
             }
           }
         }
-      } else {
-        if (savedRooms.isEmpty()) {
+      }
+    } else {
+      if (savedRooms.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           RoomieEmptyState(
             icon = Icons.Rounded.Bookmark,
             title = "No saved rooms yet",
-            subtitle = "Bookmark vacant flats in Explore Flats to compare rent & compatibility.",
+            subtitle = "Bookmark vacant flats in Flats to compare rent & compatibility.",
           )
-        } else {
-          LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            items(savedRooms, key = { it.id }) { room ->
-              Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-              ) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                  RoomiePhoto(
-                    uri = room.photoUrls.firstOrNull(),
-                    label = room.title,
-                    isRoom = true,
-                    cornerRadius = 12.dp,
-                    modifier = Modifier.size(56.dp),
+        }
+      } else {
+        LazyColumn(
+          contentPadding = PaddingValues(16.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          items(
+            items = savedRooms,
+            key = { it.id },
+            contentType = { "saved_room" },
+          ) { room ->
+            DoubleBezelCard(innerPadding = PaddingValues(14.dp)) {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                RoomiePhoto(
+                  uri = room.photoUrls.firstOrNull(),
+                  label = room.title,
+                  isRoom = true,
+                  cornerRadius = 14.dp,
+                  modifier = Modifier.size(58.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(room.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text(
+                    text = "${room.locality}, ${room.city} · ₹${room.monthlyRent}/mo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
                   )
-                  Spacer(modifier = Modifier.width(12.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(room.title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                    Text("${room.locality}, ${room.city} · ₹${room.monthlyRent}/mo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                  }
-                  IconButton(onClick = {
-                    scope.launch { repository.toggleWishlist(WishlistTargetType.ROOM, room.id) }
-                  }) {
-                    Icon(Icons.Rounded.BookmarkRemove, contentDescription = "Remove room")
-                  }
+                }
+                IconButton(onClick = {
+                  scope.launch { repository.toggleWishlist(WishlistTargetType.ROOM, room.id) }
+                }) {
+                  Icon(Icons.Rounded.BookmarkRemove, contentDescription = "Remove room")
                 }
               }
             }
