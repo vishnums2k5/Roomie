@@ -41,6 +41,7 @@ import com.roomie.app.feature.auth.AuthWelcomeScreen
 import com.roomie.app.feature.auth.OnboardingWizardScreen
 import com.roomie.app.feature.discover.DiscoverScreen
 import com.roomie.app.feature.profile.ProfileScreen
+import com.roomie.app.feature.rooms.ExploreFlatsScreen
 import com.roomie.app.feature.wishlist.WishlistScreen
 
 enum class RoomieTab(
@@ -161,6 +162,14 @@ fun RoomieRootShell() {
         when (selectedTab) {
           RoomieTab.DISCOVER -> {
             DiscoverScreen(
+              appState = appState,
+              contentPadding = innerPadding,
+              onOpenMatchChat = { selectedTab = RoomieTab.MATCHES },
+              onReportTarget = { _, _, _ -> },
+            )
+          }
+          RoomieTab.FLATS -> {
+            ExploreFlatsScreen(
               appState = appState,
               contentPadding = innerPadding,
               onOpenMatchChat = { selectedTab = RoomieTab.MATCHES },
