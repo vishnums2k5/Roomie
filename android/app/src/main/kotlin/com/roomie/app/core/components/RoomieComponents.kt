@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.roomie.app.core.theme.RoomieTheme
 import kotlin.math.abs
@@ -322,15 +324,15 @@ fun RoomiePhoto(
       .joinToString("") { it.first().uppercaseChar().toString() }
       .ifBlank { "R" }
 
-    Box(
+    BoxWithConstraints(
       modifier = clipModifier.background(Brush.linearGradient(listOf(c1, c2))),
       contentAlignment = Alignment.Center,
     ) {
+      val minSide = minOf(maxWidth, maxHeight)
       Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         if (isRoom) {
-          // Architectural warm interior geometry
           drawRoundRect(
             color = accent.copy(alpha = 0.22f),
             topLeft = Offset(w * 0.08f, h * 0.14f),
@@ -349,7 +351,6 @@ fun RoomiePhoto(
             cornerRadius = CornerRadius(0f, 0f),
           )
         } else {
-          // Warm editorial portrait backdrop
           drawCircle(
             color = accent.copy(alpha = 0.26f),
             radius = w * 0.38f,
@@ -364,37 +365,36 @@ fun RoomiePhoto(
       }
 
       if (isRoom) {
-        Column(
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+        val badgeSize = (minSide * 0.34f).coerceIn(32.dp, 64.dp)
+        Surface(
+          color = Color.White.copy(alpha = 0.18f),
+          shape = CircleShape,
+          modifier = Modifier.size(badgeSize),
         ) {
-          Surface(
-            color = Color.White.copy(alpha = 0.18f),
-            shape = CircleShape,
-            modifier = Modifier.size(56.dp),
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(
-                imageVector = if (abs(paletteKey.hashCode()) % 2 == 0) Icons.Rounded.Apartment else Icons.Rounded.Bed,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(28.dp),
-              )
-            }
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = if (abs(paletteKey.hashCode()) % 2 == 0) Icons.Rounded.Apartment else Icons.Rounded.Bed,
+              contentDescription = null,
+              tint = Color.White,
+              modifier = Modifier.size(badgeSize * 0.52f),
+            )
           }
         }
       } else {
+        val badgeSize = (minSide * 0.62f).coerceIn(28.dp, 92.dp)
+        val fontSize = (badgeSize.value * 0.36f).coerceIn(12f, 32f).sp
         Surface(
-          color = Color.White.copy(alpha = 0.20f),
+          color = Color.White.copy(alpha = 0.22f),
           shape = CircleShape,
-          modifier = Modifier.size(84.dp),
+          modifier = Modifier.size(badgeSize),
         ) {
           Box(contentAlignment = Alignment.Center) {
             Text(
               text = initials,
-              style = MaterialTheme.typography.headlineLarge,
+              fontSize = fontSize,
               color = Color.White,
               fontWeight = FontWeight.Bold,
+              maxLines = 1,
             )
           }
         }

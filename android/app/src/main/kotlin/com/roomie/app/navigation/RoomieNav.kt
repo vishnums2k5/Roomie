@@ -35,6 +35,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomie.app.core.components.RoomieEmptyState
 import com.roomie.app.di.LocalRoomieContainer
+import com.roomie.app.feature.auth.AuthWelcomeScreen
+import com.roomie.app.feature.auth.OnboardingWizardScreen
+import com.roomie.app.feature.profile.ProfileScreen
 
 enum class RoomieTab(
   val label: String,
@@ -79,61 +82,91 @@ enum class RoomieTab(
 fun RoomieRootShell() {
   val repository = LocalRoomieContainer.current.repository
   val appState by repository.state.collectAsStateWithLifecycle()
-  var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
+  val currentUser = appState.currentUser
 
-  Scaffold(
-    topBar = {
-      TopAppBar(
-        title = {
-          Text(
-            text = if (selectedTab == RoomieTab.DISCOVER) "Roomie" else selectedTab.label,
-            style = MaterialTheme.typography.headlineSmall,
+  var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
+  var isEditingProfile by rememberSaveable { mutableStateOf(false) }
+
+  when {
+    currentUser == null -> {
+      AuthWelcomeScreen()
+    }
+    !currentUser.onboardingCompleted || isEditingProfile -> {
+      OnboardingWizardScreen(
+        initialProfile = currentUser,
+        isEditingExisting = currentUser.onboardingCompleted,
+        onFinished = { isEditingProfile = false },
+      )
+    }
+    else -> {
+      Scaffold(
+        topBar = {
+          TopAppBar(
+            title = {
+              Text(
+                text = if (selectedTab == RoomieTab.DISCOVER) "Roomie" else selectedTab.label,
+                style = MaterialTheme.typography.headlineSmall,
+              )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+            ),
           )
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.surface,
-        ),
-      )
-    },
-    bottomBar = {
-      NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-      ) {
-        RoomieTab.entries.forEach { tab ->
-          val selected = tab == selectedTab
-          NavigationBarItem(
-            selected = selected,
-            onClick = { selectedTab = tab },
-            icon = {
-              Icon(
-                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                contentDescription = tab.label,
+        bottomBar = {
+          NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+          ) {
+            RoomieTab.entries.forEach { tab ->
+              val selected = tab == selectedTab
+              NavigationBarItem(
+                selected = selected,
+                onClick = { selectedTab = tab },
+                icon = {
+                  Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                    contentDescription = tab.label,
+                  )
+                },
+                label = {
+                  Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                  )
+                },
               )
-            },
-            label = {
-              Text(
-                text = tab.label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
+            }
+          }
+        },
+      ) { innerPadding ->
+        when (selectedTab) {
+          RoomieTab.PROFILE -> {
+            ProfileScreen(
+              appState = appState,
+              contentPadding = innerPadding,
+              onEditProfile = { isEditingProfile = true },
+              onOpenWishlist = {},
+              onOpenSafetyCenter = {},
+            )
+          }
+          else -> {
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
+              contentAlignment = Alignment.Center,
+            ) {
+              RoomieEmptyState(
+                icon = selectedTab.selectedIcon,
+                title = selectedTab.label,
+                subtitle = "${selectedTab.subtitle}\n\nSigned in as ${currentUser.fullName} (${currentUser.city}).",
               )
-            },
-          )
+            }
+          }
         }
       }
-    },
-  ) { innerPadding ->
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding)
-        .consumeWindowInsets(innerPadding),
-      contentAlignment = Alignment.Center,
-    ) {
-      RoomieEmptyState(
-        icon = selectedTab.selectedIcon,
-        title = selectedTab.label,
-        subtitle = "${selectedTab.subtitle}\n\nSeeded SQLite ready: ${appState.users.size} profiles · ${appState.rooms.size} rooms · ${appState.flatGroups.size} flat group.",
-      )
     }
   }
 }
