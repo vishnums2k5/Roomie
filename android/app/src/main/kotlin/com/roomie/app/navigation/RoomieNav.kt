@@ -32,7 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomie.app.core.components.RoomieEmptyState
+import com.roomie.app.di.LocalRoomieContainer
 
 enum class RoomieTab(
   val label: String,
@@ -75,6 +77,8 @@ enum class RoomieTab(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomieRootShell() {
+  val repository = LocalRoomieContainer.current.repository
+  val appState by repository.state.collectAsStateWithLifecycle()
   var selectedTab by rememberSaveable { mutableStateOf(RoomieTab.DISCOVER) }
 
   Scaffold(
@@ -128,7 +132,7 @@ fun RoomieRootShell() {
       RoomieEmptyState(
         icon = selectedTab.selectedIcon,
         title = selectedTab.label,
-        subtitle = selectedTab.subtitle,
+        subtitle = "${selectedTab.subtitle}\n\nSeeded SQLite ready: ${appState.users.size} profiles · ${appState.rooms.size} rooms · ${appState.flatGroups.size} flat group.",
       )
     }
   }
